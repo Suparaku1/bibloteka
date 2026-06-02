@@ -12,6 +12,7 @@ import BarcodeScanner from "@/components/BarcodeScanner";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import EmptyState from "@/components/EmptyState";
 import TableSkeleton from "@/components/TableSkeleton";
+import AccessImporter from "@/components/AccessImporter";
 import { toast } from "sonner";
 
 type ViewMode = "lista" | "cinventarizuar";
@@ -164,7 +165,7 @@ const Librat = () => {
       <div>
         <h2 className="text-2xl font-bold tracking-tight">Librat</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Program për Rregjistrimin e Librave në Bibliotekën e Shkollës
+          Rregjistrimi dhe menaxhimi i librave të bibliotekës
           {librat && <span className="ml-2 font-semibold text-foreground">({librat.length} gjithsej)</span>}
         </p>
       </div>
@@ -180,6 +181,7 @@ const Librat = () => {
         <Button variant="outline" onClick={() => setOpenInventory(true)}>
           <ClipboardCheck className="w-4 h-4 mr-2" />Cinventarizimi
         </Button>
+        <AccessImporter onImported={() => queryClient.invalidateQueries({ queryKey: ["librat"] })} />
         <Button variant="outline" onClick={() => {
           if (!librat || librat.length === 0) return;
           const header = "Titulli,Autori,Çmimi (Lekë),Sasia,Data Regjistrimit,Data Inventarizimit,Zhaneri";

@@ -74,8 +74,7 @@ const Login = () => {
           </form>
 
           <div className="text-center mt-8">
-            <p className="text-xs text-muted-foreground">Shkolla Profesionale Elbasan</p>
-            <p className="text-xs text-muted-foreground mt-1">Krijuar nga Esmerald Suparaku</p>
+            <p className="text-xs text-muted-foreground">Sistemi i menaxhimit të bibliotekës</p>
           </div>
         </div>
       </div>
