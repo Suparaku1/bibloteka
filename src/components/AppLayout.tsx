@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import AppSidebar from "./AppSidebar";
 import ThemeToggle from "./ThemeToggle";
+import NotificationsBell from "./NotificationsBell";
 import { BookOpen, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/contexts/TenantContext";
@@ -46,10 +47,11 @@ const AppLayout = () => {
               <span className="text-sm font-semibold text-foreground">Biblioteka</span>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground hidden sm:block">
               {tenant?.school_name ?? ""}
             </span>
+            <NotificationsBell />
             <ThemeToggle />
           </div>
         </header>

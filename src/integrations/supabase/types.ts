@@ -49,6 +49,140 @@ export type Database = {
           },
         ]
       }
+      digital_access_log: {
+        Row: {
+          arsyeja: string | null
+          created_at: string
+          id: string
+          kerkesa_id: string | null
+          liber_titulli: string | null
+          rezultati: string
+          tenant_id: string | null
+          user_email: string | null
+          user_id: string
+        }
+        Insert: {
+          arsyeja?: string | null
+          created_at?: string
+          id?: string
+          kerkesa_id?: string | null
+          liber_titulli?: string | null
+          rezultati: string
+          tenant_id?: string | null
+          user_email?: string | null
+          user_id: string
+        }
+        Update: {
+          arsyeja?: string | null
+          created_at?: string
+          id?: string
+          kerkesa_id?: string | null
+          liber_titulli?: string | null
+          rezultati?: string
+          tenant_id?: string | null
+          user_email?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "digital_access_log_kerkesa_id_fkey"
+            columns: ["kerkesa_id"]
+            isOneToOne: false
+            referencedRelation: "huazim_kerkesat"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "digital_access_log_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      huazim_kerkesat: {
+        Row: {
+          cmim_demtimi: number | null
+          created_at: string
+          data_kerkese_kthimit: string
+          data_kerkese_marrjes: string
+          data_zgjatje_kerkuar: string | null
+          huazim_id: string | null
+          id: string
+          koment_admin: string | null
+          koment_demtimi: string | null
+          liber_id: string
+          nxenes_id: string | null
+          statusi: Database["public"]["Enums"]["statusi_kerkeses"]
+          student_user_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          cmim_demtimi?: number | null
+          created_at?: string
+          data_kerkese_kthimit: string
+          data_kerkese_marrjes: string
+          data_zgjatje_kerkuar?: string | null
+          huazim_id?: string | null
+          id?: string
+          koment_admin?: string | null
+          koment_demtimi?: string | null
+          liber_id: string
+          nxenes_id?: string | null
+          statusi?: Database["public"]["Enums"]["statusi_kerkeses"]
+          student_user_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          cmim_demtimi?: number | null
+          created_at?: string
+          data_kerkese_kthimit?: string
+          data_kerkese_marrjes?: string
+          data_zgjatje_kerkuar?: string | null
+          huazim_id?: string | null
+          id?: string
+          koment_admin?: string | null
+          koment_demtimi?: string | null
+          liber_id?: string
+          nxenes_id?: string | null
+          statusi?: Database["public"]["Enums"]["statusi_kerkeses"]
+          student_user_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "huazim_kerkesat_huazim_id_fkey"
+            columns: ["huazim_id"]
+            isOneToOne: false
+            referencedRelation: "huazimet"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "huazim_kerkesat_liber_id_fkey"
+            columns: ["liber_id"]
+            isOneToOne: false
+            referencedRelation: "librat"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "huazim_kerkesat_nxenes_id_fkey"
+            columns: ["nxenes_id"]
+            isOneToOne: false
+            referencedRelation: "nxenesit"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "huazim_kerkesat_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       huazimet: {
         Row: {
           created_at: string
@@ -152,6 +286,8 @@ export type Database = {
           data_inventarizimit: string | null
           data_regjistrimit: string
           id: string
+          lloji: Database["public"]["Enums"]["lloji_libri"]
+          pdf_path: string | null
           sasia: number
           tenant_id: string
           titulli: string
@@ -163,6 +299,8 @@ export type Database = {
           data_inventarizimit?: string | null
           data_regjistrimit?: string
           id?: string
+          lloji?: Database["public"]["Enums"]["lloji_libri"]
+          pdf_path?: string | null
           sasia?: number
           tenant_id?: string
           titulli: string
@@ -174,6 +312,8 @@ export type Database = {
           data_inventarizimit?: string | null
           data_regjistrimit?: string
           id?: string
+          lloji?: Database["public"]["Enums"]["lloji_libri"]
+          pdf_path?: string | null
           sasia?: number
           tenant_id?: string
           titulli?: string
@@ -182,6 +322,60 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "librat_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          e_lexuar: boolean
+          id: string
+          kerkesa_id: string | null
+          lloji: string
+          mesazhi: string
+          tenant_id: string
+          titulli: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          e_lexuar?: boolean
+          id?: string
+          kerkesa_id?: string | null
+          lloji: string
+          mesazhi: string
+          tenant_id: string
+          titulli: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          e_lexuar?: boolean
+          id?: string
+          kerkesa_id?: string | null
+          lloji?: string
+          mesazhi?: string
+          tenant_id?: string
+          titulli?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_kerkesa_id_fkey"
+            columns: ["kerkesa_id"]
+            isOneToOne: false
+            referencedRelation: "huazim_kerkesat"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -201,6 +395,7 @@ export type Database = {
           nr_telefoni: string | null
           tenant_id: string
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
@@ -213,6 +408,7 @@ export type Database = {
           nr_telefoni?: string | null
           tenant_id?: string
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -225,6 +421,7 @@ export type Database = {
           nr_telefoni?: string | null
           tenant_id?: string
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -318,6 +515,7 @@ export type Database = {
         Returns: boolean
       }
       current_tenant_id: { Args: never; Returns: string }
+      expire_digital_kerkesat: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -325,11 +523,22 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_student: { Args: { _uid: string }; Returns: boolean }
       is_super_admin: { Args: { _uid: string }; Returns: boolean }
+      student_tenant_id: { Args: { _uid: string }; Returns: string }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user" | "super_admin"
+      app_role: "admin" | "moderator" | "user" | "super_admin" | "student"
+      lloji_libri: "fizik" | "dixhital"
       statusi_huazimit: "aktiv" | "kthyer" | "vonuar"
+      statusi_kerkeses:
+        | "ne_pritje"
+        | "aprovuar"
+        | "refuzuar"
+        | "marre"
+        | "kthyer"
+        | "demtuar"
+        | "kerkohet_zgjatje"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -457,8 +666,18 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user", "super_admin"],
+      app_role: ["admin", "moderator", "user", "super_admin", "student"],
+      lloji_libri: ["fizik", "dixhital"],
       statusi_huazimit: ["aktiv", "kthyer", "vonuar"],
+      statusi_kerkeses: [
+        "ne_pritje",
+        "aprovuar",
+        "refuzuar",
+        "marre",
+        "kthyer",
+        "demtuar",
+        "kerkohet_zgjatje",
+      ],
     },
   },
 } as const

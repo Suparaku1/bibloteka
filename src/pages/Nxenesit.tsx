@@ -16,7 +16,7 @@ const Nxenesit = () => {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState({ emri: "", mbiemri: "", klasa: "", nr_amzes: "", email: "", nr_telefoni: "" });
+  const [form, setForm] = useState({ emri: "", mbiemri: "", klasa: "", nr_amzes: "", email: "", nr_telefoni: "", password: "", createLogin: false });
 
   const { data: nxenesit, isLoading } = useQuery({
     queryKey: ["nxenesit", search],
@@ -38,6 +38,21 @@ const Nxenesit = () => {
       if (editId) {
         const { error } = await supabase.from("nxenesit").update(payload).eq("id", editId);
         if (error) throw error;
+        return;
+      }
+      // Rast i ri: nëse admini ka dhënë email + password → krijo edhe llogari hyrjeje
+      if (form.createLogin && form.email && form.password) {
+        if (form.password.length < 6) throw new Error("Fjalëkalimi duhet të ketë të paktën 6 karaktere");
+        const { data, error } = await supabase.functions.invoke("admin-create-student", {
+          body: {
+            email: form.email, password: form.password,
+            emri: form.emri, mbiemri: form.mbiemri,
+            klasa: form.klasa || null, nr_amzes: form.nr_amzes || null,
+            nr_telefoni: form.nr_telefoni || null,
+          },
+        });
+        if (error) throw error;
+        if ((data as any)?.error) throw new Error((data as any).error);
       } else {
         const { error } = await supabase.from("nxenesit").insert(payload);
         if (error) throw error;
@@ -56,10 +71,10 @@ const Nxenesit = () => {
     onError: (e: any) => toast.error(e.message),
   });
 
-  const resetForm = () => { setForm({ emri: "", mbiemri: "", klasa: "", nr_amzes: "", email: "", nr_telefoni: "" }); setEditId(null); setOpen(false); };
+  const resetForm = () => { setForm({ emri: "", mbiemri: "", klasa: "", nr_amzes: "", email: "", nr_telefoni: "", password: "", createLogin: false }); setEditId(null); setOpen(false); };
 
   const startEdit = (n: any) => {
-    setForm({ emri: n.emri, mbiemri: n.mbiemri, klasa: n.klasa || "", nr_amzes: n.nr_amzes || "", email: n.email || "", nr_telefoni: n.nr_telefoni || "" });
+    setForm({ emri: n.emri, mbiemri: n.mbiemri, klasa: n.klasa || "", nr_amzes: n.nr_amzes || "", email: n.email || "", nr_telefoni: n.nr_telefoni || "", password: "", createLogin: false });
     setEditId(n.id); setOpen(true);
   };
 
@@ -92,6 +107,21 @@ const Nxenesit = () => {
                 <div className="space-y-2"><Label>Email</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
                 <div className="space-y-2"><Label>Nr. Telefoni</Label><Input type="tel" value={form.nr_telefoni} onChange={(e) => setForm({ ...form, nr_telefoni: e.target.value })} placeholder="p.sh. 069 123 4567" /></div>
               </div>
+              {!editId && (
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-3">
+                  <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                    <input type="checkbox" checked={form.createLogin} onChange={(e) => setForm({ ...form, createLogin: e.target.checked })} />
+                    Krijo llogari hyrjeje për nxënësin (mund të logohet me email + fjalëkalim)
+                  </label>
+                  {form.createLogin && (
+                    <div className="space-y-2">
+                      <Label>Fjalëkalimi *</Label>
+                      <Input type="text" minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Min. 6 karaktere" required={form.createLogin} />
+                      <p className="text-xs text-muted-foreground">Email-i është i detyrueshëm. Jepja këto kredenciale nxënësit pas regjistrimit.</p>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="flex gap-3 justify-end">
                 <Button type="button" variant="outline" onClick={resetForm}>Anulo</Button>
                 <Button type="submit" disabled={saveMutation.isPending}>{saveMutation.isPending ? "Duke ruajtur..." : editId ? "Përditëso" : "Shto"}</Button>

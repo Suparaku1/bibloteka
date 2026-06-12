@@ -1,32 +1,41 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { BookOpen, Users, ArrowLeftRight, LayoutDashboard, Tags, PenTool, LogOut, ShieldCheck, X, BarChart3, Settings } from "lucide-react";
+import { BookOpen, Users, ArrowLeftRight, LayoutDashboard, Tags, PenTool, LogOut, ShieldCheck, X, BarChart3, Settings, Inbox, BookMarked, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenant } from "@/contexts/TenantContext";
 import { cn } from "@/lib/utils";
 
-const baseNav = [
+const adminNav = [
   { to: "/", icon: LayoutDashboard, label: "Paneli Kryesor" },
   { to: "/librat", icon: BookOpen, label: "Librat" },
   { to: "/nxenesit", icon: Users, label: "Nxënësit" },
   { to: "/huazimet", icon: ArrowLeftRight, label: "Huazimet" },
+  { to: "/kerkesat", icon: Inbox, label: "Kërkesat" },
   { to: "/kategorite", icon: Tags, label: "Kategoritë" },
   { to: "/autoret", icon: PenTool, label: "Autorët" },
   { to: "/raportet", icon: BarChart3, label: "Raportet" },
+  { to: "/regjistri-aksesit", icon: ShieldAlert, label: "Regjistri Aksesit" },
   { to: "/cilesimet", icon: Settings, label: "Cilësimet" },
 ];
 
-interface AppSidebarProps {
-  onClose?: () => void;
-}
+const studentNav = [
+  { to: "/portali", icon: BookMarked, label: "Librat" },
+  { to: "/kerkesat-e-mia", icon: Inbox, label: "Kërkesat e Mia" },
+];
+
+interface AppSidebarProps { onClose?: () => void; }
 
 const AppSidebar = ({ onClose }: AppSidebarProps) => {
   const { signOut, user } = useAuth();
-  const { tenant, isSuperAdmin } = useTenant();
+  const { tenant, isSuperAdmin, isStudent } = useTenant();
   const location = useLocation();
 
-  const navItems = isSuperAdmin
-    ? [...baseNav, { to: "/adminat", icon: ShieldCheck, label: "Administratorët" }]
-    : baseNav;
+  const navItems = isStudent
+    ? studentNav
+    : isSuperAdmin
+      ? [...adminNav, { to: "/adminat", icon: ShieldCheck, label: "Administratorët" }]
+      : adminNav;
+
+  const roleLabel = isStudent ? "Nxënës" : isSuperAdmin ? "Super-Administrator" : "Administrator";
 
   return (
     <aside className="flex flex-col w-64 min-h-screen bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
@@ -44,9 +53,7 @@ const AppSidebar = ({ onClose }: AppSidebarProps) => {
               <h1 className="font-display text-base text-sidebar-accent-foreground tracking-tight truncate">
                 {tenant?.school_name ?? "Biblioteka"}
               </h1>
-              <p className="text-[11px] text-sidebar-muted truncate">
-                {isSuperAdmin ? "Super-Administrator" : "Administrator"}
-              </p>
+              <p className="text-[11px] text-sidebar-muted truncate">{roleLabel}</p>
             </div>
           </div>
           {onClose && (

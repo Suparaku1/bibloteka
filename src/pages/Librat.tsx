@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { ChangeEvent, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,9 @@ import TableSkeleton from "@/components/TableSkeleton";
 import AccessImporter from "@/components/AccessImporter";
 import { toast } from "sonner";
 
+const MAX_PDF_SIZE_MB = 20;
+const MAX_PDF_SIZE_BYTES = MAX_PDF_SIZE_MB * 1024 * 1024;
+
 type ViewMode = "lista" | "cinventarizuar";
 
 const Librat = () => {
@@ -30,7 +33,9 @@ const Librat = () => {
   const [form, setForm] = useState({
     titulli: "", autori_emer_mbiemer: "", cmimi: "", sasia: "1",
     data_regjistrimit: "", data_inventarizimit: "", zhaneri: "",
+    lloji: "fizik" as "fizik" | "dixhital",
   });
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isbnInput, setIsbnInput] = useState("");
   const [invForm, setInvForm] = useState({ liber_id: "", data_inventarizimit: "" });
 
@@ -84,19 +89,30 @@ const Librat = () => {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const payload = {
+      let pdf_path: string | null = null;
+      if (form.lloji === "dixhital" && pdfFile) {
+        const ext = pdfFile.name.split(".").pop() || "pdf";
+        const filename = `${crypto.randomUUID()}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("digital-books").upload(filename, pdfFile, { contentType: "application/pdf" });
+        if (upErr) throw upErr;
+        pdf_path = filename;
+      }
+      const payload: any = {
         titulli: form.titulli,
         autori_emer_mbiemer: form.autori_emer_mbiemer,
         cmimi: form.cmimi ? Number(form.cmimi) : null,
-        sasia: Number(form.sasia),
+        sasia: form.lloji === "dixhital" ? 1 : Number(form.sasia),
         data_regjistrimit: form.data_regjistrimit || new Date().toISOString(),
         data_inventarizimit: form.data_inventarizimit || null,
         zhaneri: form.zhaneri || null,
+        lloji: form.lloji,
       };
+      if (pdf_path) payload.pdf_path = pdf_path;
       if (editId) {
         const { error } = await supabase.from("librat").update(payload).eq("id", editId);
         if (error) throw error;
       } else {
+        if (form.lloji === "dixhital" && !pdf_path) throw new Error("Ngarkoni PDF-në për librin dixhital");
         const { error } = await supabase.from("librat").insert([payload]);
         if (error) throw error;
       }
@@ -140,10 +156,32 @@ const Librat = () => {
   });
 
   const resetForm = () => {
-    setForm({ titulli: "", autori_emer_mbiemer: "", cmimi: "", sasia: "1", data_regjistrimit: "", data_inventarizimit: "", zhaneri: "" });
+    setForm({ titulli: "", autori_emer_mbiemer: "", cmimi: "", sasia: "1", data_regjistrimit: "", data_inventarizimit: "", zhaneri: "", lloji: "fizik" });
+    setPdfFile(null);
     setIsbnInput("");
     setEditId(null);
     setOpenRegister(false);
+  };
+
+  const handlePdfChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) {
+      setPdfFile(null);
+      return;
+    }
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      event.target.value = "";
+      setPdfFile(null);
+      toast.error("Ngarkoni vetëm skedar PDF.");
+      return;
+    }
+    if (file.size > MAX_PDF_SIZE_BYTES) {
+      event.target.value = "";
+      setPdfFile(null);
+      toast.error(`PDF është më i madh se ${MAX_PDF_SIZE_MB} MB.`);
+      return;
+    }
+    setPdfFile(file);
   };
 
   const startEdit = (lib: any) => {
@@ -155,6 +193,7 @@ const Librat = () => {
       data_regjistrimit: lib.data_regjistrimit ? lib.data_regjistrimit.slice(0, 16) : "",
       data_inventarizimit: lib.data_inventarizimit ? lib.data_inventarizimit.slice(0, 16) : "",
       zhaneri: lib.zhaneri || "",
+      lloji: (lib.lloji as "fizik" | "dixhital") || "fizik",
     });
     setEditId(lib.id);
     setOpenRegister(true);
@@ -288,7 +327,12 @@ const Librat = () => {
 
       {/* Dialog: Register book */}
       <Dialog open={openRegister} onOpenChange={(v) => { if (!v) resetForm(); setOpenRegister(v); }}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent
+          className="max-w-lg max-h-[90vh] overflow-y-auto"
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+        >
           <DialogHeader><DialogTitle className="text-lg">{editId ? "Përditëso Librin" : "Rregjistrimi i një Libri"}</DialogTitle></DialogHeader>
           
           {!editId && (
@@ -308,6 +352,19 @@ const Librat = () => {
 
           <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-4">
             <div className="space-y-2">
+              <Label>Lloji i librit *</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setForm({ ...form, lloji: "fizik" })}
+                  className={`px-4 py-3 rounded-lg border-2 text-sm font-medium transition-colors ${form.lloji === "fizik" ? "border-primary bg-primary/10" : "border-border"}`}>
+                  📚 Fizik
+                </button>
+                <button type="button" onClick={() => setForm({ ...form, lloji: "dixhital" })}
+                  className={`px-4 py-3 rounded-lg border-2 text-sm font-medium transition-colors ${form.lloji === "dixhital" ? "border-primary bg-primary/10" : "border-border"}`}>
+                  📄 Dixhital (PDF)
+                </button>
+              </div>
+            </div>
+            <div className="space-y-2">
               <Label>Titulli *</Label>
               <Input value={form.titulli} onChange={(e) => setForm({ ...form, titulli: e.target.value })} required />
             </div>
@@ -323,10 +380,12 @@ const Librat = () => {
                   <span className="text-xs font-semibold text-muted-foreground">Lekë</span>
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label>Nr. Kopje *</Label>
-                <Input type="number" min="1" value={form.sasia} onChange={(e) => setForm({ ...form, sasia: e.target.value })} required />
-              </div>
+              {form.lloji === "fizik" && (
+                <div className="space-y-2">
+                  <Label>Nr. Kopje *</Label>
+                  <Input type="number" min="1" value={form.sasia} onChange={(e) => setForm({ ...form, sasia: e.target.value })} required />
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -338,6 +397,13 @@ const Librat = () => {
                 <Input value={form.zhaneri} onChange={(e) => setForm({ ...form, zhaneri: e.target.value })} />
               </div>
             </div>
+            {form.lloji === "dixhital" && (
+              <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
+                <Label>Skedari PDF {editId ? "(opsional, lër bosh për ta mbajtur ekzistuesin)" : "*"}</Label>
+                <Input type="file" accept="application/pdf" onChange={handlePdfChange} required={!editId} />
+                {pdfFile && <p className="text-xs text-muted-foreground">📎 {pdfFile.name} ({(pdfFile.size / 1024 / 1024).toFixed(1)} MB)</p>}
+              </div>
+            )}
             <div className="flex gap-3 justify-end pt-2">
               <Button type="button" variant="outline" onClick={resetForm}>Anulo</Button>
               <Button type="submit" disabled={saveMutation.isPending} className="bg-primary hover:bg-primary/90">

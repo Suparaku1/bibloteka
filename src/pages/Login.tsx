@@ -73,7 +73,12 @@ const Login = () => {
             </Button>
           </form>
 
-          <div className="text-center mt-8">
+          <div className="text-center mt-6">
+            <p className="text-sm text-muted-foreground">
+              Jeni nxënës? <a href="/register" className="text-primary font-medium underline">Regjistrohuni këtu</a>
+            </p>
+          </div>
+          <div className="text-center mt-4">
             <p className="text-xs text-muted-foreground">Sistemi i menaxhimit të bibliotekës</p>
           </div>
         </div>

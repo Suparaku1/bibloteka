@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./AuthContext";
 
-export type AppRole = "super_admin" | "admin" | "moderator" | "user";
+export type AppRole = "super_admin" | "admin" | "moderator" | "user" | "student";
 
 export interface Tenant {
   id: string;
@@ -19,6 +19,8 @@ interface TenantContextType {
   tenant: Tenant | null;
   role: AppRole | null;
   isSuperAdmin: boolean;
+  isStudent: boolean;
+  isAdmin: boolean;
   loading: boolean;
   refresh: () => Promise<void>;
 }
@@ -33,10 +35,7 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
 
   const load = useCallback(async () => {
     if (!user) {
-      setTenant(null);
-      setRole(null);
-      setLoading(false);
-      return;
+      setTenant(null); setRole(null); setLoading(false); return;
     }
     setLoading(true);
     const { data: roles } = await supabase
@@ -46,44 +45,42 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
 
     const superRow = roles?.find((r) => r.role === "super_admin");
     const adminRow = roles?.find((r) => r.role === "admin");
+    const studentRow = roles?.find((r) => r.role === "student");
 
     if (superRow) {
       setRole("super_admin");
-      // Super-admin: ngarko tenant-in e parë si default (ose ndonjë owner)
-      const { data: ownTenant } = await supabase
-        .from("tenants")
-        .select("*")
-        .eq("owner_user_id", user.id)
-        .maybeSingle();
-      if (ownTenant) {
-        setTenant(ownTenant as Tenant);
-      } else {
+      const { data: ownTenant } = await supabase.from("tenants").select("*").eq("owner_user_id", user.id).maybeSingle();
+      if (ownTenant) setTenant(ownTenant as Tenant);
+      else {
         const { data: first } = await supabase.from("tenants").select("*").limit(1).maybeSingle();
         setTenant((first as Tenant) ?? null);
       }
     } else if (adminRow?.tenant_id) {
       setRole("admin");
-      const { data: t } = await supabase
-        .from("tenants")
-        .select("*")
-        .eq("id", adminRow.tenant_id)
-        .maybeSingle();
+      const { data: t } = await supabase.from("tenants").select("*").eq("id", adminRow.tenant_id).maybeSingle();
+      setTenant((t as Tenant) ?? null);
+    } else if (studentRow?.tenant_id) {
+      setRole("student");
+      const { data: t } = await supabase.from("tenants").select("*").eq("id", studentRow.tenant_id).maybeSingle();
       setTenant((t as Tenant) ?? null);
     } else {
-      setRole(null);
-      setTenant(null);
+      setRole(null); setTenant(null);
     }
     setLoading(false);
   }, [user]);
 
-  useEffect(() => {
-    if (!authLoading) load();
-  }, [authLoading, load]);
+  useEffect(() => { if (!authLoading) load(); }, [authLoading, load]);
 
   const title = tenant?.school_name ? `${tenant.school_name} — Biblioteka` : "Biblioteka";
 
   return (
-    <TenantContext.Provider value={{ tenant, role, isSuperAdmin: role === "super_admin", loading, refresh: load }}>
+    <TenantContext.Provider value={{
+      tenant, role,
+      isSuperAdmin: role === "super_admin",
+      isAdmin: role === "admin" || role === "super_admin",
+      isStudent: role === "student",
+      loading, refresh: load,
+    }}>
       <Helmet>
         <title>{title}</title>
         {tenant?.favicon_url && <link rel="icon" href={tenant.favicon_url} />}
